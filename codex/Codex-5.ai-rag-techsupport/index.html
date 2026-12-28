@@ -1,0 +1,175 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Прана · Поддержка</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#20243b;font:15px/1.55 -apple-system,BlinkMacSystemFont,Arial}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:16px 4%;background:white;border-bottom:1px solid #e6e7ef;justify-content:space-between}b.logo{font-size:22px;letter-spacing:-1px}i{font-style:normal;color:#6651df}button,input,textarea{font:inherit;border:1px solid #e1e2ed;background:white;border-radius:11px;padding:10px 15px;color:inherit}button{cursor:pointer;text-align:left}button:hover,button.on{background:#eeebff;color:#6046da}nav button{border:none;font-weight:500}.primary{background:#614ada;color:white}main{max-width:1180px;margin:auto;padding:30px 22px}.grid{display:grid;grid-template-columns:1.7fr 1fr;gap:22px}.card,article,details{background:white;border:1px solid #e4e5ee;border-radius:17px;padding:20px;margin-bottom:12px;min-width:0;overflow-wrap:anywhere}section{min-width:0}small,.muted{color:#69718a}h1,h2,h3,p{margin:0 0 14px}h1{font-size:29px;letter-spacing:-.8px}h2{font-size:18px}summary{cursor:pointer;font-weight:550}details{padding:13px;margin-top:10px;border-radius:12px}pre{white-space:pre-wrap;font:inherit;overflow-wrap:anywhere}input,textarea{width:100%;margin:7px 0 14px}textarea{height:40vh}.row input{flex:1;min-width:150px;margin:0}.hero{text-align:center;padding:8vh 4% 5vh}.hero button{margin:4px}#feed{min-height:48vh;max-height:62vh;overflow:auto}.ask{background:#eeeaff;margin-left:15%}dialog{width:min(800px,95%);border:none;border-radius:18px;padding:28px}dialog::backdrop{background:#20243b66}.link{border:0;color:#6046cf;padding:4px;background:transparent}#msg{position:fixed;bottom:12px;right:16px;background:#252840;color:white;border-radius:12px;padding:10px 20px;z-index:10}#msg:empty{display:none}.badge{color:#197961;background:#e7f6ef;padding:5px 10px;border-radius:30px;font-size:13px}@media(max-width:780px){.grid{display:block}nav button{padding:7px}main{padding:15px}}
+.notice:not(:empty){padding:10px 14px;margin:9px 0;border-radius:10px;background:#eef0fa;color:#4d5274}.notice.ok{background:#e0f6eb;color:#126444}.notice.fail{background:#ffebeb;color:#a22532}select{max-width:100%;border:1px solid #dddfea;border-radius:10px;font:inherit;padding:10px;background:white;color:inherit}label{max-width:100%}table{width:100%;border-collapse:collapse;margin:15px 0}td,th{text-align:left;padding:8px;border-bottom:1px solid #edf0f6}th{color:#6050ca}#results{margin-top:16px}</style>
+<header><b class=logo><i>✳</i> Прана</b><nav></nav><span id=statusbar class=badge></span></header>
+<main></main><dialog id=modal></dialog><div id=msg></div>
+<script>
+const $=s=>document.querySelector(s),main=$('main'),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let state,page=0,chat=[],busy=false
+async function api(op,p={}){
+ let r=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}),o=await r.json()
+ if(o.error){alert(o.error);throw Error(o.error)}return o
+}
+const doc=id=>state.docs.find(d=>d.id==id)
+function link(id){let d=doc(id);return d?'<button class=link onclick="view('+id+')">↗ '+esc(d.name)+' · v'+d.v+'</button>':''}
+function view(id){modal.innerHTML='<button style="float:right" onclick="modal.close()">Закрыть</button><h2>'+esc(doc(id).name)+' · v'+doc(id).v+'</h2><pre>'+esc(doc(id).text)+'</pre>';modal.showModal()}
+function diag(r){return (r.reason?'<p>'+esc(r.reason)+'</p>':'')+(r.pinned?'<p>Лидер поиска по смыслу сохранён в тройке, хотя его оценка RRF была ниже.</p>':'')+(r.route?'<p>Рекомендация взята из статьи о помощи AI-ассистента. Результаты поиска ниже не отправлялись модели.</p>':'')+(r.searchQuery?'<p>Поисковый запрос · '+esc(r.searchQuery)+'</p>':'')+['vector','bm25','context'].map((k,i)=>'<details '+(i==2?'open':'')+'><summary>'+['Семантика · Qdrant','Лексика · BM25','Контекст · RRF'][i]+' ('+r[k].length+')</summary>'+r[k].map((x,j)=>'<details><summary>'+ (j+1)+'. '+esc(x.source)+' <small> · '+x.score+'</small></summary>'+link(x.doc)+'<p>'+esc(x.section)+'</p><pre>'+esc(x.text)+'</pre></details>').join('')+'</details>').join('')}
+function response(r){return '<small>'+esc(r.mode)+'</small><pre>'+esc(r.answer)+'</pre>'+r.sources.map(link).join('')+(r.quotes||[]).map(([i,t],n)=>'<details><summary>Цитата · '+esc(r.context[i].source)+' '+esc(r.evidence?.[n])+'</summary>'+esc(t)+'</details>').join('')}
+function render(){
+ $('nav').innerHTML=['Чат','База знаний','Проверки','Настройки'].map((x,i)=>'<button class="'+(page==i?'on':'')+'" onclick="go('+i+')">'+x+'</button>').join('')
+ statusbar.textContent=state.key?state.model:'Локальные выдержки'
+ if(page==0){
+ main.innerHTML='<div class=grid><section class=card><div class=row style="justify-content:space-between"><b>Чат поддержки</b><button class=link onclick="chat=[];render()">＋ Новый чат</button></div><div id=feed>'+(chat.length?chat.map((r,i)=>'<article class=ask>'+esc(r.question)+'</article><article>'+response(r)+'<br><button class=link onclick="trace.innerHTML=diag(chat['+i+'])">Показать поиск →</button></article>').join(''):'<div class=hero><i style="font-size:56px">✳</i><h1>Чем могу помочь?</h1><p class=muted>Отвечаю по документации студии «Прана»</p>'+['Как заморозить абонемент?','Как перенести запись?','Как работает лист ожидания?'].map(s=>'<button onclick="ask(this.textContent)">'+s+'</button>').join('')+'</div>')+'</div><form class=row onsubmit="event.preventDefault();ask(question.value)"><input id=question required placeholder="Задайте вопрос…" maxlength=800><button class=primary>Отправить ↑</button></form></section><section class=card><h2>Диагностика поиска</h2><p class=muted>'+state.size+' фрагм. · RRF k = 60 · топ-3</p><div id=trace>'+diag(chat.at(-1)||{vector:[],bm25:[],context:[]})+'</div></section></div>';feed.scrollTop=feed.scrollHeight
+ }else if(page==1)library()
+ else if(page==2)report()
+ else main.innerHTML='<section class=card style="max-width:650px;margin:auto"><h1>Подключение OpenAI</h1>Модель<input id=model value="'+esc(state.model)+'"><button onclick="settings(3,this)">Проверить модель</button> <small>Короткий запрос расходует токены API.</small><div class=notice role=status id=result3></div><p></p>Ключ API<input type=password id=key placeholder="'+(state.key?'Сохранён':'sk-…')+'"><button onclick="settings(1,this)">Проверить ключ</button> <label><input style="width:auto" type=checkbox id=ck> Удалить ключ</label><div class=notice role=status id=result1></div><p></p>Прокси SOCKS5<input type=text id=proxy value="'+esc(state.proxy)+'" placeholder="socks5://user:pass@host:port"><button onclick="settings(2,this)">Проверить прокси</button> <label><input style="width:auto" type=checkbox id=cp> Удалить прокси</label><div class=notice role=status id=result2></div><p></p><p class=muted>Пустые поля сохраняют прежние значения. На вопрос возможно до четырёх вызовов API с проверкой и повтором. Секреты хранятся локально в SQLite без шифрования. С ключом вопросы и контекст отправляются в OpenAI, включая автоматические тесты.</p><button class=primary onclick="settings(0,this)">Сохранить</button><div class=notice role=status id=result0></div></section>'
+}
+async function settings(i,button){
+ const box=$('#result'+i)
+ const show=(kind,text)=>{box.className='notice '+kind;box.textContent=text}
+ button.disabled=true
+ show('',i===3?'Ждём ответа модели…':i?'Проверяем подключение…':'Сохраняем…')
+ try{
+  const data={proxy:$('#proxy').value.trim(),clearproxy:$('#cp').checked}
+  if(i!==2)Object.assign(data,{key:$('#key').value.trim(),clearkey:$('#ck').checked,model:$('#model').value})
+  const res=await fetch('/api/'+['save','key','proxy','model'][i],{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  const out=await res.json()
+  if(i && !box.textContent)return
+  if(!res.ok)return show('fail',out.error||'Сервис не смог выполнить запрос.')
+  if(!i){await go(3);$('#result0').className='notice ok';$('#result0').textContent=out.message}
+  else show('ok',out.message)
+ }catch{show('fail','Нет ответа от локального сервиса. Проверьте, запущен ли он.')}
+ finally{button.disabled=false}
+}
+main.addEventListener('input',e=>{
+ if(page!==3)return
+ for(const i of (['proxy','cp'].includes(e.target.id)?[0,1,2,3]:e.target.id==='model'?[0,3]:[0,1,3])){
+  const box=$('#result'+i)
+  if(box){box.textContent='';box.className='notice'}
+ }
+})
+async function ask(question){if(busy||!question.trim())return;busy=true;msg.textContent='Ищу ответ…';try{chat.push(await api('ask',{question}));render()}finally{busy=false;msg.textContent=''}}
+function library(){
+ let names=[...new Set(state.docs.map(d=>d.name))]
+ main.innerHTML='<div class=row><h1>База знаний</h1><button class=primary onclick="edit()">＋ Добавить</button><button onclick="updateDB()">Переиндексировать</button></div>'+names.sort().map(n=>{let all=state.docs.filter(d=>d.name==n),d=all[0];return '<article><div class=row>'+link(d.id)+(d.arch?'Архив':'Активен')+'<button onclick="edit('+d.id+')">Изменить</button><button onclick="archive('+d.id+')">'+(d.arch?'Восстановить':'В архив')+'</button></div>'+ (all.length>1?'<details><summary>История</summary>'+all.map(x=>link(x.id)).join('')+'</details>':'')+'</article>'}).join('')
+}
+function edit(id){let d=doc(id)||{};main.innerHTML='<section class=card><h2>Документ Markdown</h2><input id=fname placeholder="article.md" value="'+esc(d.name)+'" '+(id?'readonly':'')+'><input type=file accept=".md,.txt" onchange="loadFile(this.files[0])"><textarea id=bodytext>'+esc(d.text)+'</textarea><button class=primary onclick="updateDB({name:fname.value,text:bodytext.value,id:'+(id||'null')+',arch:0})">Сохранить и проверить</button> <button onclick="library()">Отмена</button></section>'}
+async function loadFile(f){if(!fname.readOnly)fname.value=f.name;bodytext.value=await f.text()}
+function archive(id){let d=doc(id);updateDB({...d,arch:1-d.arch})}
+async function updateDB(p){if(p&&!p.arch&&state.key&&!confirm('После сохранения три теста отправят вопросы и выдержки из базы в OpenAI. До 12 вызовов API. Продолжить?'))return;msg.textContent='Обновляю индекс…';try{await api(p?'edit':'build',p);await go(1)}finally{msg.textContent=''}}
+function explain(r){
+ const rank=k=>(r[k]||[]).findIndex(x=>x.doc===r.expected)+1
+ const v=rank('vector'),b=rank('bm25'),top=rank('context')
+ if(r.error){
+  if(r.status===401)return ['Сервис отклонил ключ API.','Проверьте ключ в настройках и повторите тест.']
+  if(r.status===429)return ['Исчерпан лимит запросов или квота.','Проверьте баланс API и повторите позже.']
+  if([400,403,404].includes(r.status))return ['API отклонил запрос к модели.','Проверьте название модели, доступ и поддержку JSON кнопкой «Проверить модель».']
+  if(/Timeout|Connect|Proxy/.test(r.error))return ['Не удалось вовремя получить ответ от API.','Проверьте сеть и прокси, затем повторите проверку модели.']
+  if(r.error==='JSONDecodeError')return ['Не удалось прочитать ответ модели.','Проверьте поддержку JSON в настройках модели.']
+  return ['Проверка прервалась из-за технической ошибки.','Проверьте подключение и модель в настройках. Если ошибка повторится, проверьте журнал сервера.']
+ }
+ if(r.invalid)return [r.reason,'Проверьте приведённые условия и ссылки. После двух попыток ответ не опубликован.']
+ if(r.factOK===false)return ['Ответ не прошёл проверку условия «'+r.fact+'».','Сверьте числа и отрицания с цитатой. Если смысл сохранён, расширьте допустимые варианты формулировки.']
+ if(r.reason&&r.mode==='Выдержка'&&top)return [r.reason,'Уточните условие в статье или добавьте недостающий синоним для локального поиска.']
+ if(r.reason&&r.expected&&top)return [r.reason,'Проверьте, достаточно ли явный ответ даёт статья. Сравните формулировку вопроса с абзацами в контексте.']
+ if(!r.expected)return r.ok?[r.reason||'Система сообщила, что подтверждённых сведений нет.','']:['Система ответила на вопрос, для которого тест ожидал отказ.','Проверьте, не появился ли ответ в новых статьях. Если сведений нет, уточните правила отказа.']
+ if(r.ok)return [r.route?'Пользователь направлен к AI-ассистенту со ссылкой на статью.':'Указана ожидаемая статья'+(r.key?', найден контрольный текст.':'.'),'']
+ if(r.sources.includes(r.expected))return ['Источник верный, но в ответе нет контрольного текста.','Сравните ответ со статьёй. Если смысл совпадает, уточните критерий теста с учётом синонимов. Иначе дополните ответ недостающим условием.']
+ if(!v&&!b)return ['Нужную статью не нашёл ни один способ поиска.','Проверьте, что статья активна и проиндексирована. Добавьте в неё пример с формулировкой пользователя.']
+ if(!top)return ['Статья нашлась, но не вошла в три лучших результата.','Посмотрите, какие статьи оказались выше. Добавьте в нужную статью отличительные слова вопроса.']
+ if(r.sources.length)return ['В ответе указан другой источник.','Сравните обе статьи. Уточните похожие заголовки или исправьте ожидаемый источник, если он устарел.']
+ if(r.mode==='Выдержка'){
+  if(top!==1)return ['Нужная статья заняла место '+top+'. Локальный режим использует только первую.','Уточните заголовок и примеры в статье или подключите модель для работы с тремя результатами.']
+  if(!r.bm25.length)return ['Поиск по смыслу нашёл статью, но слова запроса не совпали.','Добавьте в статью распространённые синонимы.']
+  if(r.vector[0]?.score<=.78)return ['Сходство по смыслу ниже порога локального режима.','Добавьте в статью близкий пример вопроса.']
+  if(r.coverage<55)return ['В первой статье нашлось '+r.coverage+'% значимых слов вопроса. Нужно минимум 55%.','Добавьте пользовательскую формулировку в раздел частых вопросов.']
+  return ['Локальный режим не выбрал выдержку.','Сверьте вопрос с первой статьёй и проверьте совпадение ключевых слов.']
+ }
+ return ['Статья была доступна модели, но подтверждённый ответ не получен.','Проверьте, есть ли в статье прямой ответ и можно ли подтвердить его дословной цитатой.']
+}
+function reportRow(r){
+ const [why,fix]=explain(r)
+ const stages=['По смыслу','По словам','После объединения'].map((name,i)=>{
+  const a=r[['vector','bm25','context'][i]]||[],n=a.findIndex(x=>x.doc===r.expected)+1
+  return (n?'✓ ':'✗ ')+name+' — '+(n?'место '+n+' из '+a.length:'статья не найдена')
+ })
+ if(r.expected){
+  stages.push('Источник · '+(r.sources?.includes(r.expected)?'указана верная версия':'не подтверждён'))
+  if(r.fact)stages.push('Условие «'+esc(r.fact)+'» · '+(r.factOK===undefined?'не проверено':r.factOK?'выполнено':'не выполнено'))
+ }
+ if(r.elapsed!==undefined){
+  stages.push('Генерация · '+(r.calls?r.calls+' вызовов API':r.route?'перенаправление без генерации':r.mode==='Выдержка'?'локальный режим':'без генерации'))
+  if(r.calls)stages.push('Проверка доказательств · '+(r.verified?'подтверждено по цитатам':r.invalid?'не пройдена':'ответ не выдавался'))
+ }
+ const log=(r.attempts||[]).map((s,i)=>'<p>Попытка '+(i+1)+' · '+esc(s)+'</p>').join('')
+ return '<details><summary>'+(r.ok?'✅ ':'❌ ')+esc(r.question)+'</summary><small>'+esc(r.time)+' UTC</small><div class="notice '+(r.ok?'ok':'fail')+'">'+esc(why)+(fix?'<br><b>Что проверить</b> · '+esc(fix):'')+'</div><p><b>Ожидалось</b> · '+(r.expected?'ссылка на '+link(r.expected):'сообщение об отсутствии информации')+(r.key?' и текст «'+esc(r.key)+'»':'')+'</p>'+
+ (r.error?'<p>Ошибка · '+esc(r.error)+' '+esc(r.status)+'</p>':'<b>Ответ системы</b><br>'+response(r))+
+ (r.context?((r.expected?'<p><b>Поиск и проверка</b><br>'+stages.join('<br>')+'</p>':'<p>'+stages.slice(3).join('<br>')+'</p>')+'<details><summary>Подробности поиска</summary>'+diag(r)+'</details>'):'')+'</details>'
+}
+let batches=[],currentRows=[],reportRequest=0
+async function report(){
+ main.innerHTML='<h1>Проверки</h1><div class=card>Загружаем историю…</div>'
+ batches=await api('batches')
+ if(page!==2)return
+ const options=batches.map(b=>'<option value="'+b.id+'">№'+b.id+' · '+esc(b.time)+' · '+esc(b.model)+' · '+b.done+'/'+b.size+'</option>').join('')
+ main.innerHTML='<h1>Проверки</h1><section class=card><div class=row><select id=filter onchange="historyRows()"><option value="">Все документы</option>'+[...new Set(state.tests.map(t=>t.expected))].map(id=>'<option value="'+(id||0)+'">'+esc(doc(id)?.name||'Без ответа')+'</option>').join('')+'</select><select id=kind><option value="">'+esc(state.key?state.model:'Без ключа')+'</option><option value="local">Локально без API</option></select><button class=primary onclick="suite()">Запустить проверки</button><button onclick="suite(true)">Повторить ошибки ×3</button></div><p class=muted>Повторяются только актуальные вопросы выбранного прогона. Версии статей берутся из действующей базы.</p></section><div class=row><label>Прогон <select id=batch onchange="historyRows()">'+options+'</select></label><label>Сравнить с <select id=against onchange="historyRows()"><option value="">Без сравнения</option>'+options+'</select></label><button onclick="report()">Обновить</button><label><input style="width:auto" type=checkbox id=failonly onchange="historyRows()"> Только ошибки</label></div><div id=results></div>'
+ await historyRows()
+}
+function metrics(rows){
+ const pos=rows.filter(r=>r.expected),neg=rows.filter(r=>!r.expected),facts=rows.filter(r=>r.fact),checked=rows.filter(r=>r.calls&&r.answer&&r.sources?.length)
+ const share=(a,p)=>[a.filter(p).length,a.length]
+ const recall=k=>share(pos,r=>r[k]?.some(x=>x.doc===r.expected))
+ return {'Пройдено':share(rows,r=>r.ok),'Смысл · топ-7':recall('vector'),'Слова · топ-7':recall('bm25'),'Контекст · топ-3':recall('context'),'Верный источник':share(pos,r=>r.sources?.includes(r.expected)),'Условия выполнены':share(facts,r=>r.factOK),'Корректный отказ':share(neg,r=>r.ok),'Проверено моделью среди выданных ответов':share(checked,r=>r.verified)}
+}
+function brief(b,rows){
+ const sum=k=>rows.reduce((v,r)=>v+(r[k]||0),0)
+ return '<p><b>№'+b.id+' · '+esc(b.label)+'</b> · '+esc(b.model)+' · '+esc(b.version)+' · '+esc(b.time)+' UTC'+(b.done<b.size?' · незавершённый прогон':'')+'</p>'+(b.documents?'<small>'+esc(b.params)+' · '+sum('elapsed').toFixed(1)+' с · '+sum('calls')+' вызовов API · '+sum('tokens')+' токенов по данным API</small><details><summary>Версии статей</summary>'+Object.entries(b.documents).map(([n,v])=>esc(n)+' v'+v).join(' · ')+'</details>':'<small>Архив до обновления. Использовались прежние критерии оценки.</small>')
+}
+async function historyRows(){
+ const seq=++reportRequest
+ if(!batches.length){results.innerHTML='<p>Проверок пока нет.</p>';return}
+ const selected=batches.find(b=>b.id==$('#batch').value),other=batches.find(b=>b.id==$('#against').value)
+ const name=doc(+$('#filter').value)?.name
+ const match=r=>!$('#filter').value||(name?doc(r.expected)?.name===name:!r.expected)
+ const read=async b=>(await api('history',{id:b.id})).filter(match)
+ const rows=await read(selected),before=other?await read(other):[]
+ if(seq!==reportRequest||page!==2)return
+ currentRows=rows
+ const old=metrics(before)
+ const percent=([x,n])=>n?x/n*100:0
+ const display=a=>a[1]?a.join('/')+' · '+percent(a).toFixed(1)+'%':'—'
+ const table=Object.entries(metrics(rows)).map(([k,a])=>{
+   const delta=a[1]&&old[k][1]?percent(a)-percent(old[k]):null
+   return '<tr><td>'+k+'</td><td>'+display(a)+'</td>'+(other?'<td>'+display(old[k])+'</td><td>'+(delta===null?'—':(delta>0?'+':'')+delta.toFixed(1)+' п. п.')+'</td>':'')+'</tr>'
+ }).join('')
+ const groups=new Map()
+ for(const r of rows){const a=groups.get(r.question)||[];a.push(r);groups.set(r.question,a)}
+ const repeats=[...groups.values()].filter(a=>a.length>1)
+ const visible=rows.filter(r=>!$('#failonly').checked||!r.ok).sort((a,b)=>Number(a.ok)-Number(b.ok))
+ results.innerHTML='<section class=card>'+brief(selected,rows)+(other?brief(other,before)+'<p>Сравниваются все выбранные результаты. Наборы вопросов и критерии могут различаться.</p>':'')+'<div style="overflow:auto"><table><tr><th>Показатель</th><th>№'+selected.id+'</th>'+(other?'<th>№'+other.id+'</th><th>Изменение</th>':'')+'</tr>'+table+'</table></div><small>Условия оцениваются по заданным признакам и исключениям. Проверка моделью не гарантирует правильность каждого факта.</small></section>'+
+ (repeats.length?'<section class=card><h2>Стабильность</h2>'+repeats.map(a=>'<p>'+esc(a[0].question)+' · пройдено '+a.filter(r=>r.ok).length+' из '+a.length+'</p>').join('')+'</section>':'')+
+ '<h2>Вопросы · '+visible.length+'</h2>'+visible.map(reportRow).join('')
+}
+async function suite(repeat=false){
+ if(busy)return
+ const local=!!$('#kind').value||!state.key
+ let tests=state.tests.filter(t=>!$('#filter').value||(t.expected||0)==$('#filter').value)
+ if(repeat){
+  const failed=new Set(currentRows.filter(r=>!r.ok).map(r=>r.question))
+  tests=tests.filter(t=>failed.has(t.question)).flatMap(t=>[t,t,t])
+ }
+ if(!tests.length){msg.textContent='Нет подходящих вопросов';setTimeout(()=>msg.textContent='',2500);return}
+ if(!local&&!confirm('До '+tests.length*4+' вызовов OpenAI для '+tests.length+' вопросов с передачей контекста и расходом токенов. Продолжить?'))return
+ busy=true
+ try{
+  const {id}=await api('begin',{local,size:tests.length,label:repeat?'Повтор ошибок':'Проверка'})
+  for(const [i,test] of tests.entries()){
+   msg.textContent='Прогон №'+id+' · '+(i+1)+' / '+tests.length
+   await api('test',{test,id})
+  }
+  if(page===2)await report()
+ }finally{busy=false;msg.textContent=''}
+}
+async function go(i){page=i;state=await api('state',{settings:i===3});render()}go(0)
+</script>

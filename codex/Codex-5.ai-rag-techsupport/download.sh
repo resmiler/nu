@@ -1,0 +1,1 @@
+mkdir -p model && curl -fLsS https://huggingface.co/intfloat/multilingual-e5-small/resolve/main/tokenizer.json -o model/tokenizer.json && curl -fLsS https://huggingface.co/intfloat/multilingual-e5-small/resolve/main/onnx/model.onnx -o model/model.onnx
