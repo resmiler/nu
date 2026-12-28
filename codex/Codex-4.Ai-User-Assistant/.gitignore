@@ -1,0 +1,12 @@
+*.sqlite*
+*.key
+.DS_Store
+
+Prana-source-*.zip
+
+LOG.md
+*-results.txt
+ACCOUNTS.md
+HANDOFF.md
+MEMORY.md
+Prana.docx
