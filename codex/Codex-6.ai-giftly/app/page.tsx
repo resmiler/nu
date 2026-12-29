@@ -1,4 +1,5 @@
 "use client";
+import { Surprise } from "./surprise";
 import { Chat } from "./chat";
 import { useCart } from "./cart";
 import { useState, useEffect } from "react";
@@ -66,7 +67,10 @@ export default function Shop() {
             <em>просто так!</em>
           </h1>
           <p>Подарки для близких и для себя</p>
-          <Chat cart={cart} />
+          <div className="gift-actions">
+            <Chat cart={cart} />
+            <Surprise add={cart.add} />
+          </div>
         </div>
         <img src="/hero.webp" alt="" />
       </section>

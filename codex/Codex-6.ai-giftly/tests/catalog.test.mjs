@@ -17,3 +17,20 @@ test("У каждого подарка есть категория, цена и 
 test("Цены отображаются в рублях с разделителем тысяч", () => {
   assert.match(rub(1290), /^1\s290 ₽$/);
 });
+
+import { surprise } from "../app/data.ts";
+
+test("Удиви меня — доступен последний подарок каталога", () => {
+  const result = surprise(undefined, () => 0.999999);
+  assert.equal(result.id, gifts.length);
+});
+
+test("Повторный выбор исключает предыдущий подарок", () => {
+  for (const gift of gifts) {
+    for (const sample of [0, 0.5, 0.999999]) {
+      const next = surprise(gift.id, () => sample);
+      assert.ok(gifts.includes(next));
+      assert.notEqual(next.id, gift.id);
+    }
+  }
+});
