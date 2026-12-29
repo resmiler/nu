@@ -1,3 +1,5 @@
+import fetch from "node-fetch";
+import { SocksProxyAgent } from "socks-proxy-agent";
 import { gifts } from "../../data";
 export const maxDuration = 45;
 export async function POST(req: Request) {
@@ -50,6 +52,13 @@ export async function POST(req: Request) {
   }
   try {
     const res = await fetch("https://api.openai.com/v1/responses", {
+      agent:
+        process.env.VERCEL === "1" || !process.env.OPENAI_SOCKS_PROXY
+          ? undefined
+          : new SocksProxyAgent(process.env.OPENAI_SOCKS_PROXY, {
+              timeout: 10000,
+            }),
+      redirect: "error",
       method: "POST",
       headers: {
         Authorization: "Bearer " + key,
@@ -83,10 +92,12 @@ export async function POST(req: Request) {
       }),
     });
     if (!res.ok) throw Error();
-    const data = await res.json();
+    const data = (await res.json()) as {
+      output: { type: string; content: { text: string }[] }[];
+    };
     const answer = JSON.parse(
-      data.output.find((o: { type: string }) => o.type === "message").content[0]
-        .text,
+      data.output.find((o: { type: string }) => o.type === "message")
+        ?.content[0].text ?? "",
     );
     return Response.json({
       reply: answer.reply.slice(0, 1500),
