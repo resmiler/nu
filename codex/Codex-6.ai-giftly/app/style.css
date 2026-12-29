@@ -1,50 +1,300 @@
 @import "tailwindcss";
 @source "./";
-body{font-family:"Manrope Variable",sans-serif;color:#252138;font-weight:650}
-main{width:min(90%,1180px);margin:auto;padding-bottom:100px}
-header,button,a,label,footer,#catalog,nav{display:flex;align-items:center;gap:9px}
-header{height:92px;gap:32px;font-size:15px}
-.logo{font-size:34px;letter-spacing:-2px;color:#7042eb;font-weight:850}
-.search{flex:1;margin:0 auto 0 3%;background:#f7f6fa;border-radius:40px;padding:13px 20px;color:#716e81;max-width:530px}
-input{width:100%;outline:none;min-width:0}
-button,select,a{cursor:pointer;transition:.2s}
-button:hover,a:hover{transform:translateY(-2px);filter:brightness(.94)}
-section{display:flex;align-items:center;background:linear-gradient(115deg,#eee8ff,#f7e8ff 62%,#ffe9eb);border-radius:32px;position:relative;overflow:hidden;padding:38px 5%}
-section img{position:absolute;right:1%;width:53%;mix-blend-mode:multiply;max-height:94%;object-fit:contain}
-h1{font-weight:830;font-size:clamp(40px,4.6vw,66px);letter-spacing:-.055em;line-height:1.04}
-em{font-style:normal;color:#7241ef}
-p{margin:16px 0 24px;font-weight:550;font-size:18px}
-.primary,nav button{border-radius:40px;padding:11px 20px;font-size:15px}
-.primary{background:#7042eb;color:white;width:fit-content;padding:14px 23px;font-weight:750}
-#catalog,footer{justify-content:space-between}
-#catalog{padding:38px 0 20px}
-h2{font-size:34px;letter-spacing:-1.4px;font-weight:820}
-small{font-size:18px;color:#8a8499;vertical-align:middle}
-select{font-size:14px}
-nav{overflow:auto;margin-bottom:26px;padding:2px 0}
-nav button{white-space:nowrap;background:#f5f4f8}
-.active{background:#272339;color:white}
-.products{display:grid;grid-template-columns:repeat(4,1fr);gap:34px 22px}
-article{position:relative}
-article img{width:100%;border-radius:23px}
-.heart{position:absolute;right:12px;top:12px;background:#fffffff2;padding:9px;border-radius:100%}
-h3{margin:13px 0 6px;font-size:17px}
-strong{font-size:21px;font-weight:820}
-@media(max-width:800px){
-header{flex-wrap:wrap;height:auto;gap:14px;padding:15px 0}
-header span{display:none}.logo{margin-right:auto;font-size:28px}
-.search{order:4;flex:100%;margin:0;max-width:none}
-section{padding:24px;flex-direction:column;text-align:center}
-section img{position:static;width:85%;max-width:310px;margin-top:16px}
-section .primary{margin:auto}
-p{font-size:15px;margin:10px 0 16px}
-.products{grid-template-columns:repeat(2,1fr);gap:20px 12px}
-h2{font-size:22px}small,#catalog svg{display:none}select{font-size:12px;max-width:122px}
-nav button{padding:9px 14px;font-size:13px}
-h3{font-size:14px;min-height:42px}strong{font-size:16px}.heart{padding:6px;right:6px;top:6px}
+body {
+  font-family: "Manrope Variable", sans-serif;
+  color: #252138;
+  font-weight: 650;
 }
-dialog{margin:auto;padding:26px;border-radius:24px;width:min(94%,520px);color:inherit}
-dialog::backdrop{background:#25194266}
-footer button,.bag{background:#f0ebff;color:#673ada;padding:10px;border-radius:30px;justify-content:center;min-width:35px}
-.bag{padding:11px 17px}
-@media(max-width:800px){footer button{padding:5px;min-width:25px}article footer{flex-wrap:wrap}}
+main {
+  width: min(90%, 1180px);
+  margin: auto;
+  padding-bottom: 100px;
+}
+header,
+button,
+a,
+label,
+footer,
+#catalog,
+nav {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+header {
+  height: 92px;
+  gap: 32px;
+  font-size: 15px;
+}
+.logo {
+  font-size: 34px;
+  letter-spacing: -2px;
+  color: #7042eb;
+  font-weight: 850;
+}
+.search {
+  flex: 1;
+  margin: 0 auto 0 3%;
+  background: #f7f6fa;
+  border-radius: 40px;
+  padding: 13px 20px;
+  color: #716e81;
+  max-width: 530px;
+}
+input {
+  width: 100%;
+  outline: none;
+  min-width: 0;
+}
+button,
+select,
+a {
+  cursor: pointer;
+  transition: 0.2s;
+}
+button:hover,
+a:hover {
+  transform: translateY(-2px);
+  filter: brightness(0.94);
+}
+section {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(115deg, #eee8ff, #f7e8ff 62%, #ffe9eb);
+  border-radius: 32px;
+  position: relative;
+  overflow: hidden;
+  padding: 38px 5%;
+}
+section > img {
+  position: absolute;
+  right: 1%;
+  width: 53%;
+  mix-blend-mode: multiply;
+  max-height: 94%;
+  object-fit: contain;
+}
+h1 {
+  font-weight: 830;
+  font-size: clamp(40px, 4.6vw, 66px);
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+}
+em {
+  font-style: normal;
+  color: #7241ef;
+}
+p {
+  margin: 16px 0 24px;
+  font-weight: 550;
+  font-size: 18px;
+}
+.primary,
+nav button {
+  border-radius: 40px;
+  padding: 11px 20px;
+  font-size: 15px;
+}
+.primary {
+  background: #7042eb;
+  color: white;
+  width: fit-content;
+  padding: 14px 23px;
+  font-weight: 750;
+}
+#catalog,
+footer {
+  justify-content: space-between;
+}
+#catalog {
+  padding: 38px 0 20px;
+}
+h2 {
+  font-size: 34px;
+  letter-spacing: -1.4px;
+  font-weight: 820;
+}
+small {
+  font-size: 18px;
+  color: #8a8499;
+  vertical-align: middle;
+}
+select {
+  font-size: 14px;
+}
+nav {
+  overflow: auto;
+  margin-bottom: 26px;
+  padding: 2px 0;
+}
+nav button {
+  white-space: nowrap;
+  background: #f5f4f8;
+}
+.active {
+  background: #272339;
+  color: white;
+}
+.products {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 34px 22px;
+}
+article {
+  position: relative;
+}
+article img {
+  width: 100%;
+  border-radius: 23px;
+}
+.heart {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  background: #fffffff2;
+  padding: 9px;
+  border-radius: 100%;
+}
+h3 {
+  margin: 13px 0 6px;
+  font-size: 17px;
+}
+strong {
+  font-size: 21px;
+  font-weight: 820;
+}
+@media (max-width: 800px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 14px;
+    padding: 15px 0;
+  }
+  header span {
+    display: none;
+  }
+  .logo {
+    margin-right: auto;
+    font-size: 28px;
+  }
+  .search {
+    order: 4;
+    flex: 100%;
+    margin: 0;
+    max-width: none;
+  }
+  section {
+    padding: 24px;
+    flex-direction: column;
+    text-align: center;
+  }
+  section > img {
+    position: static;
+    width: 85%;
+    max-width: 310px;
+    margin-top: 16px;
+  }
+  section .primary {
+    margin: auto;
+  }
+  p {
+    font-size: 15px;
+    margin: 10px 0 16px;
+  }
+  .products {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px 12px;
+  }
+  h2 {
+    font-size: 22px;
+  }
+  small,
+  #catalog svg {
+    display: none;
+  }
+  select {
+    font-size: 12px;
+    max-width: 122px;
+  }
+  nav button {
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+  h3 {
+    font-size: 14px;
+    min-height: 42px;
+  }
+  strong {
+    font-size: 16px;
+  }
+  .heart {
+    padding: 6px;
+    right: 6px;
+    top: 6px;
+  }
+}
+dialog {
+  margin: auto;
+  padding: 26px;
+  border-radius: 24px;
+  width: min(94%, 520px);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #25194266;
+}
+footer button,
+.bag {
+  background: #f0ebff;
+  color: #673ada;
+  padding: 10px;
+  border-radius: 30px;
+  justify-content: center;
+  min-width: 35px;
+}
+.bag {
+  padding: 11px 17px;
+}
+@media (max-width: 800px) {
+  footer button {
+    padding: 5px;
+    min-width: 25px;
+  }
+  article footer {
+    flex-wrap: wrap;
+  }
+}
+.chat {
+  position: fixed;
+  bottom: 20px;
+  right: 3%;
+  z-index: 10;
+  text-align: left;
+}
+.chat aside {
+  background: white;
+  width: min(94vw, 390px);
+  height: min(80dvh, 560px);
+  box-shadow: 0 8px 60px #27184c38;
+  border-radius: 24px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+.chat p {
+  padding: 12px;
+  background: #f5f3fb;
+  border-radius: 16px;
+  font-size: 15px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.chat .user {
+  background: #7042eb;
+  color: white;
+  margin-left: 40px;
+}
+.chat .primary {
+  margin: 0;
+}
