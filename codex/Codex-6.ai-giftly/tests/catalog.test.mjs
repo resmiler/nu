@@ -22,7 +22,7 @@ import { surprise } from "../app/data.ts";
 
 test("Удиви меня — доступен последний подарок каталога", () => {
   const result = surprise(undefined, () => 0.999999);
-  assert.equal(result.id, gifts.length);
+  assert.equal(result, gifts.at(-1));
 });
 
 test("Повторный выбор исключает предыдущий подарок", () => {
