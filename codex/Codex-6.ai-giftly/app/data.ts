@@ -28,3 +28,10 @@ export const gifts = [
   category: categories[[1, 2, 3, 1, 5, 4, 3, 1, 5, 1, 1, 5][id]],
 }));
 export const rub = (price: number) => price.toLocaleString("ru-RU") + " ₽";
+
+// Choose uniformly from the catalog, skipping the previous result on a reroll.
+export function surprise(previous?: number, random = Math.random) {
+  const pool =
+    gifts.length > 1 ? gifts.filter((gift) => gift.id !== previous) : gifts;
+  return pool[Math.floor(random() * pool.length)];
+}

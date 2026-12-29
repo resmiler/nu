@@ -31,7 +31,9 @@ function chat(messages) {
 test("Главная страница показывает каталог", async () => {
   const response = await fetch(url);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /Каталог подарков/);
+  const html = await response.text();
+  assert.match(html, /Каталог подарков/);
+  assert.match(html, /Удиви меня!/);
 });
 
 test("Чат отклоняет пустой диалог", async () => {

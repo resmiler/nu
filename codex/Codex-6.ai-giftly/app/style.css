@@ -298,3 +298,65 @@ footer button,
 .chat .primary {
   margin: 0;
 }
+.gift-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 43vw;
+}
+.surprise-button {
+  color: #6132cb;
+  background: white;
+  border-radius: 40px;
+  font-weight: 780;
+  padding: 14px 18px;
+  font-size: 15px;
+}
+.surprise {
+  width: min(94%, 410px);
+  text-align: center;
+}
+.surprise h2 {
+  font-size: 26px;
+  letter-spacing: -0.8px;
+}
+.surprise .primary {
+  margin: 8px auto 0;
+}
+.surprise button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  width: 7px;
+  height: 13px;
+  top: -15px;
+  animation: fall 1.2s ease-in forwards;
+}
+@keyframes fall {
+  to {
+    transform: translateY(245px) rotate(540deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .gift-actions {
+    max-width: 100%;
+    justify-content: center;
+  }
+  .gift-actions > .primary {
+    margin: 0;
+  }
+}
